@@ -1,0 +1,1294 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crypto Title Game - Ganhe Títulos Épicos com ETH</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.7.1/ethers.umd.min.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Rajdhani:wght@300;400;500;600;700&display=swap');
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg-primary: #0a0a1a;
+            --bg-secondary: #12122a;
+            --bg-card: #1a1a3e;
+            --bg-card-hover: #222255;
+            --neon-purple: #a855f7;
+            --neon-blue: #3b82f6;
+            --neon-cyan: #06b6d4;
+            --neon-gold: #f59e0b;
+            --neon-pink: #ec4899;
+            --neon-green: #10b981;
+            --neon-red: #ef4444;
+            --text-primary: #e2e8f0;
+            --text-secondary: #94a3b8;
+            --text-dim: #64748b;
+            --border-color: #2d2d5e;
+            --common-color: #9ca3af;
+            --rare-color: #3b82f6;
+            --epic-color: #a855f7;
+            --legendary-color: #f59e0b;
+            --mythic-color: #ef4444;
+        }
+
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .bg-effects {
+            position: fixed; top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none; z-index: 0; overflow: hidden;
+        }
+        .bg-orb {
+            position: absolute; border-radius: 50%;
+            filter: blur(80px); opacity: 0.15;
+            animation: floatOrb 20s ease-in-out infinite;
+        }
+        .bg-orb:nth-child(1) { width: 500px; height: 500px; background: var(--neon-purple); top: -100px; right: -100px; }
+        .bg-orb:nth-child(2) { width: 400px; height: 400px; background: var(--neon-blue); bottom: -100px; left: -100px; animation-delay: -7s; }
+        .bg-orb:nth-child(3) { width: 300px; height: 300px; background: var(--neon-cyan); top: 50%; left: 50%; animation-delay: -14s; }
+        .bg-orb:nth-child(4) { width: 250px; height: 250px; background: var(--neon-gold); top: 30%; right: 20%; animation-delay: -3s; }
+
+        @keyframes floatOrb {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            25% { transform: translate(50px, -80px) scale(1.1); }
+            50% { transform: translate(-30px, 60px) scale(0.9); }
+            75% { transform: translate(70px, 40px) scale(1.05); }
+        }
+
+        .grid-bg {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-image:
+                linear-gradient(rgba(168,85,247,0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(168,85,247,0.03) 1px, transparent 1px);
+            background-size: 60px 60px;
+            pointer-events: none; z-index: 0;
+        }
+
+        .particles-container {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 0;
+        }
+        .particle {
+            position: absolute; width: 3px; height: 3px;
+            background: var(--neon-purple); border-radius: 50%;
+            animation: particleFloat linear infinite; opacity: 0;
+        }
+        @keyframes particleFloat {
+            0% { opacity: 0; transform: translateY(100vh) scale(0); }
+            10% { opacity: 1; } 90% { opacity: 1; }
+            100% { opacity: 0; transform: translateY(-10vh) scale(1); }
+        }
+
+        header {
+            position: sticky; top: 0; z-index: 100;
+            background: rgba(10,10,26,0.85);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border-color);
+            padding: 0 20px;
+        }
+        .header-inner {
+            max-width: 1200px; margin: 0 auto;
+            display: flex; align-items: center;
+            justify-content: space-between; height: 70px;
+        }
+        .logo { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+        .logo-icon {
+            width: 45px; height: 45px;
+            background: linear-gradient(135deg, var(--neon-purple), var(--neon-blue));
+            border-radius: 12px; display: flex; align-items: center;
+            justify-content: center; font-size: 22px;
+            animation: logoPulse 3s ease-in-out infinite;
+            box-shadow: 0 0 20px rgba(168,85,247,0.3);
+        }
+        @keyframes logoPulse {
+            0%, 100% { box-shadow: 0 0 20px rgba(168,85,247,0.3); }
+            50% { box-shadow: 0 0 35px rgba(168,85,247,0.6); }
+        }
+        .logo-text {
+            font-family: 'Orbitron', sans-serif; font-size: 1.3rem; font-weight: 800;
+            background: linear-gradient(135deg, var(--neon-purple), var(--neon-cyan));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        .logo-sub {
+            font-family: 'Rajdhani', sans-serif; font-size: 0.7rem;
+            color: var(--text-dim); letter-spacing: 3px; text-transform: uppercase;
+        }
+
+        nav { display: flex; align-items: center; gap: 8px; }
+        .nav-btn {
+            padding: 8px 18px; border: none; background: transparent;
+            color: var(--text-secondary); font-family: 'Rajdhani', sans-serif;
+            font-size: 0.95rem; font-weight: 600; cursor: pointer;
+            border-radius: 10px; transition: all 0.3s; position: relative;
+        }
+        .nav-btn:hover, .nav-btn.active { color: var(--text-primary); background: rgba(168,85,247,0.1); }
+        .nav-btn.active::after {
+            content: ''; position: absolute; bottom: -1px; left: 50%;
+            transform: translateX(-50%); width: 30px; height: 2px;
+            background: var(--neon-purple); border-radius: 2px;
+        }
+
+        .connect-btn {
+            padding: 10px 24px; border: none;
+            background: linear-gradient(135deg, var(--neon-purple), var(--neon-blue));
+            color: white; font-family: 'Rajdhani', sans-serif;
+            font-size: 0.95rem; font-weight: 700; cursor: pointer;
+            border-radius: 12px; transition: all 0.3s;
+            display: flex; align-items: center; gap: 8px; letter-spacing: 0.5px;
+        }
+        .connect-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(168,85,247,0.4); }
+        .connect-btn.connected { background: linear-gradient(135deg, var(--neon-green), var(--neon-cyan)); }
+
+        .wallet-info { display: flex; align-items: center; gap: 12px; }
+        .wallet-address {
+            font-family: 'Orbitron', sans-serif; font-size: 0.75rem;
+            color: var(--text-secondary); background: rgba(255,255,255,0.05);
+            padding: 6px 14px; border-radius: 8px; border: 1px solid var(--border-color);
+        }
+        .wallet-balance { font-family: 'Orbitron', sans-serif; font-size: 0.75rem; color: var(--neon-gold); }
+        .network-badge {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 4px 12px; background: rgba(16,185,129,0.1);
+            border: 1px solid rgba(16,185,129,0.2); border-radius: 50px;
+            font-size: 0.7rem; font-weight: 600; color: var(--neon-green);
+        }
+        .network-dot {
+            width: 6px; height: 6px; background: var(--neon-green);
+            border-radius: 50%; animation: dotPulse 2s ease-in-out infinite;
+        }
+        @keyframes dotPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+        main {
+            position: relative; z-index: 1;
+            max-width: 1200px; margin: 0 auto; padding: 30px 20px;
+        }
+        .page { display: none; animation: fadeInPage 0.5s ease; }
+        .page.active { display: block; }
+        @keyframes fadeInPage {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .hero { text-align: center; padding: 50px 0 40px; }
+        .hero-badge {
+            display: inline-block; padding: 6px 20px;
+            background: rgba(168,85,247,0.1); border: 1px solid rgba(168,85,247,0.3);
+            border-radius: 50px; font-size: 0.8rem; font-weight: 600;
+            color: var(--neon-purple); letter-spacing: 2px; text-transform: uppercase;
+            margin-bottom: 20px;
+        }
+        .hero h1 {
+            font-family: 'Orbitron', sans-serif; font-size: clamp(2rem, 5vw, 3.5rem);
+            font-weight: 900; line-height: 1.2; margin-bottom: 16px;
+        }
+        .hero h1 .gradient-text {
+            background: linear-gradient(135deg, var(--neon-purple), var(--neon-cyan), var(--neon-gold));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            background-clip: text; background-size: 200% auto;
+            animation: gradientShift 5s ease-in-out infinite;
+        }
+        @keyframes gradientShift {
+            0%, 100% { background-position: 0% center; }
+            50% { background-position: 100% center; }
+        }
+        .hero p {
+            font-size: 1.15rem; color: var(--text-secondary);
+            max-width: 600px; margin: 0 auto 30px; line-height: 1.6;
+        }
+        .hero-stats { display: flex; justify-content: center; gap: 40px; margin-top: 30px; flex-wrap: wrap; }
+        .hero-stat { text-align: center; }
+        .hero-stat-value {
+            font-family: 'Orbitron', sans-serif; font-size: 1.8rem; font-weight: 800;
+            background: linear-gradient(135deg, var(--neon-purple), var(--neon-cyan));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        .hero-stat-label { font-size: 0.85rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; }
+
+        .how-it-works {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px; margin: 40px 0;
+        }
+        .how-step {
+            background: var(--bg-card); border: 1px solid var(--border-color);
+            border-radius: 16px; padding: 24px; text-align: center; transition: all 0.3s;
+        }
+        .how-step:hover { transform: translateY(-5px); border-color: var(--neon-purple); }
+        .how-step-num {
+            width: 40px; height: 40px;
+            background: linear-gradient(135deg, var(--neon-purple), var(--neon-blue));
+            border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            font-family: 'Orbitron', sans-serif; font-size: 0.9rem; font-weight: 800;
+            margin: 0 auto 12px;
+        }
+        .how-step-icon { font-size: 2rem; margin-bottom: 10px; }
+        .how-step h4 { font-family: 'Orbitron', sans-serif; font-size: 0.8rem; margin-bottom: 6px; }
+        .how-step p { font-size: 0.8rem; color: var(--text-dim); line-height: 1.4; }
+
+        .game-container { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-top: 20px; }
+        .game-panel {
+            background: var(--bg-card); border-radius: 20px;
+            border: 1px solid var(--border-color); padding: 30px;
+            position: relative; overflow: hidden;
+        }
+        .game-panel::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+            background: linear-gradient(90deg, var(--neon-purple), var(--neon-blue), var(--neon-cyan));
+        }
+        .panel-title {
+            font-family: 'Orbitron', sans-serif; font-size: 1.1rem; font-weight: 700;
+            margin-bottom: 8px; display: flex; align-items: center; gap: 10px;
+        }
+        .panel-subtitle { font-size: 0.9rem; color: var(--text-dim); margin-bottom: 25px; }
+
+        .amount-presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
+        .amount-btn {
+            padding: 14px 10px; border: 2px solid var(--border-color);
+            background: rgba(255,255,255,0.02); color: var(--text-primary);
+            font-family: 'Orbitron', sans-serif; font-size: 0.85rem; font-weight: 600;
+            cursor: pointer; border-radius: 12px; transition: all 0.3s; text-align: center;
+        }
+        .amount-btn:hover { border-color: var(--neon-purple); background: rgba(168,85,247,0.08); }
+        .amount-btn.selected { border-color: var(--neon-purple); background: rgba(168,85,247,0.15); box-shadow: 0 0 20px rgba(168,85,247,0.2); }
+        .amount-btn .eth-val { display: block; font-size: 1rem; margin-bottom: 4px; }
+        .amount-btn .rarity-label { font-family: 'Rajdhani', sans-serif; font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; }
+        .amount-btn.common .rarity-label { color: var(--common-color); }
+        .amount-btn.rare .rarity-label { color: var(--rare-color); }
+        .amount-btn.epic .rarity-label { color: var(--epic-color); }
+        .amount-btn.legendary .rarity-label { color: var(--legendary-color); }
+        .amount-btn.mythic .rarity-label { color: var(--mythic-color); }
+
+        .custom-amount { display: flex; gap: 10px; margin-bottom: 20px; }
+        .custom-amount input {
+            flex: 1; padding: 14px 18px; border: 2px solid var(--border-color);
+            background: rgba(255,255,255,0.03); color: var(--text-primary);
+            font-family: 'Orbitron', sans-serif; font-size: 0.9rem;
+            border-radius: 12px; outline: none; transition: all 0.3s;
+        }
+        .custom-amount input:focus { border-color: var(--neon-purple); box-shadow: 0 0 20px rgba(168,85,247,0.15); }
+        .custom-amount input::placeholder { color: var(--text-dim); font-family: 'Rajdhani', sans-serif; }
+        .eth-label {
+            display: flex; align-items: center; padding: 0 16px;
+            background: rgba(255,255,255,0.05); border-radius: 12px;
+            font-family: 'Orbitron', sans-serif; font-size: 0.85rem;
+            font-weight: 600; color: var(--neon-gold); border: 2px solid var(--border-color);
+        }
+
+        .rarity-indicator {
+            padding: 12px 18px; border-radius: 12px; margin-bottom: 20px;
+            text-align: center; font-weight: 600; font-size: 0.9rem; transition: all 0.3s;
+        }
+        .rarity-common { background: rgba(156,163,175,0.1); border: 1px solid rgba(156,163,175,0.3); color: var(--common-color); }
+        .rarity-rare { background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.3); color: var(--rare-color); }
+        .rarity-epic { background: rgba(168,85,247,0.1); border: 1px solid rgba(168,85,247,0.3); color: var(--epic-color); }
+        .rarity-legendary { background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.3); color: var(--legendary-color); }
+        .rarity-mythic { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); color: var(--mythic-color); }
+
+        .donate-btn {
+            width: 100%; padding: 18px; border: none;
+            background: linear-gradient(135deg, var(--neon-purple), var(--neon-blue));
+            color: white; font-family: 'Orbitron', sans-serif;
+            font-size: 1rem; font-weight: 700; cursor: pointer;
+            border-radius: 14px; transition: all 0.3s; letter-spacing: 1px;
+            position: relative; overflow: hidden;
+        }
+        .donate-btn::before {
+            content: ''; position: absolute; top: 0; left: -100%;
+            width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s;
+        }
+        .donate-btn:hover::before { left: 100%; }
+        .donate-btn:hover { transform: translateY(-3px); box-shadow: 0 12px 35px rgba(168,85,247,0.4); }
+        .donate-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+        .donate-btn:disabled:hover { box-shadow: none; }
+        .donate-btn:disabled::before { display: none; }
+
+        .gas-notice {
+            display: flex; align-items: center; gap: 8px; margin-top: 14px;
+            padding: 10px 14px; background: rgba(245,158,11,0.08);
+            border-radius: 10px; font-size: 0.8rem; color: var(--neon-gold);
+        }
+
+        .rarity-table { margin-top: 30px; width: 100%; }
+        .rarity-table h3 {
+            font-family: 'Orbitron', sans-serif; font-size: 1rem;
+            margin-bottom: 15px; display: flex; align-items: center; gap: 8px;
+        }
+        .rarity-row {
+            display: flex; align-items: center; padding: 10px 14px;
+            border-radius: 10px; margin-bottom: 6px; font-size: 0.85rem; transition: all 0.3s;
+        }
+        .rarity-row:hover { background: rgba(255,255,255,0.03); }
+        .rarity-dot { width: 10px; height: 10px; border-radius: 50%; margin-right: 12px; }
+        .rarity-dot.common { background: var(--common-color); }
+        .rarity-dot.rare { background: var(--rare-color); box-shadow: 0 0 8px var(--rare-color); }
+        .rarity-dot.epic { background: var(--epic-color); box-shadow: 0 0 8px var(--epic-color); }
+        .rarity-dot.legendary { background: var(--legendary-color); box-shadow: 0 0 8px var(--legendary-color); }
+        .rarity-dot.mythic { background: var(--mythic-color); box-shadow: 0 0 8px var(--mythic-color); }
+        .rarity-name { flex: 1; font-weight: 600; }
+        .rarity-range { font-family: 'Orbitron', sans-serif; font-size: 0.75rem; color: var(--text-dim); }
+
+        .preview-panel { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 400px; }
+        .title-card-preview {
+            width: 280px; height: 380px; border-radius: 20px; position: relative;
+            display: flex; flex-direction: column; align-items: center;
+            justify-content: center; text-align: center; padding: 30px; transition: all 0.5s;
+        }
+        .title-card-preview.common { background: linear-gradient(135deg, #1a1a2e, #2d2d4e); border: 2px solid rgba(156,163,175,0.3); box-shadow: 0 0 30px rgba(156,163,175,0.1); }
+        .title-card-preview.rare { background: linear-gradient(135deg, #0f1b3d, #1a2d5e); border: 2px solid rgba(59,130,246,0.3); box-shadow: 0 0 30px rgba(59,130,246,0.15); }
+        .title-card-preview.epic { background: linear-gradient(135deg, #1a0f3d, #2d1a5e); border: 2px solid rgba(168,85,247,0.3); box-shadow: 0 0 30px rgba(168,85,247,0.15); }
+        .title-card-preview.legendary { background: linear-gradient(135deg, #2d1a0f, #3d2a10); border: 2px solid rgba(245,158,11,0.4); box-shadow: 0 0 40px rgba(245,158,11,0.2); }
+        .title-card-preview.mythic { background: linear-gradient(135deg, #2d0f0f, #3d1a1a); border: 2px solid rgba(239,68,68,0.4); box-shadow: 0 0 50px rgba(239,68,68,0.2); animation: mythicGlow 2s ease-in-out infinite; }
+        @keyframes mythicGlow {
+            0%, 100% { box-shadow: 0 0 40px rgba(239,68,68,0.2); }
+            50% { box-shadow: 0 0 60px rgba(239,68,68,0.4), 0 0 100px rgba(245,158,11,0.2); }
+        }
+        .card-emblem { font-size: 4rem; margin-bottom: 15px; filter: drop-shadow(0 0 10px rgba(168,85,247,0.5)); }
+        .card-rarity-badge {
+            font-family: 'Orbitron', sans-serif; font-size: 0.65rem; font-weight: 700;
+            letter-spacing: 3px; text-transform: uppercase; padding: 4px 16px;
+            border-radius: 50px; margin-bottom: 15px;
+        }
+        .card-rarity-badge.common { background: rgba(156,163,175,0.15); color: var(--common-color); }
+        .card-rarity-badge.rare { background: rgba(59,130,246,0.15); color: var(--rare-color); }
+        .card-rarity-badge.epic { background: rgba(168,85,247,0.15); color: var(--epic-color); }
+        .card-rarity-badge.legendary { background: rgba(245,158,11,0.15); color: var(--legendary-color); }
+        .card-rarity-badge.mythic { background: rgba(239,68,68,0.15); color: var(--mythic-color); }
+        .card-title-name { font-family: 'Orbitron', sans-serif; font-size: 1.2rem; font-weight: 800; margin-bottom: 8px; line-height: 1.4; }
+        .card-title-subtitle { font-size: 0.85rem; color: var(--text-dim); }
+        .card-cost { margin-top: 20px; font-family: 'Orbitron', sans-serif; font-size: 0.8rem; color: var(--neon-gold); }
+        .card-placeholder { text-align: center; color: var(--text-dim); }
+        .card-placeholder .placeholder-icon { font-size: 5rem; margin-bottom: 15px; opacity: 0.3; }
+        .card-placeholder p { font-size: 0.95rem; max-width: 200px; }
+
+        .collection-header { text-align: center; margin-bottom: 30px; }
+        .collection-header h2 { font-family: 'Orbitron', sans-serif; font-size: 1.8rem; font-weight: 800; margin-bottom: 8px; }
+        .collection-stats { display: flex; justify-content: center; gap: 30px; margin-top: 20px; flex-wrap: wrap; }
+        .coll-stat {
+            background: var(--bg-card); border: 1px solid var(--border-color);
+            border-radius: 14px; padding: 16px 28px; text-align: center;
+        }
+        .coll-stat-val { font-family: 'Orbitron', sans-serif; font-size: 1.5rem; font-weight: 800; }
+        .coll-stat-val.purple { color: var(--neon-purple); }
+        .coll-stat-val.gold { color: var(--neon-gold); }
+        .coll-stat-val.cyan { color: var(--neon-cyan); }
+        .coll-stat-label { font-size: 0.8rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; }
+
+        .collection-filter { display: flex; justify-content: center; gap: 8px; margin-bottom: 25px; flex-wrap: wrap; }
+        .filter-btn {
+            padding: 8px 18px; border: 1px solid var(--border-color);
+            background: transparent; color: var(--text-secondary);
+            font-family: 'Rajdhani', sans-serif; font-size: 0.85rem; font-weight: 600;
+            cursor: pointer; border-radius: 8px; transition: all 0.3s;
+        }
+        .filter-btn:hover, .filter-btn.active { border-color: var(--neon-purple); color: var(--neon-purple); background: rgba(168,85,247,0.08); }
+
+        .collection-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px; }
+        .collection-card {
+            border-radius: 16px; padding: 24px; text-align: center;
+            transition: all 0.3s; cursor: pointer; position: relative; overflow: hidden;
+        }
+        .collection-card:hover { transform: translateY(-5px); }
+        .collection-card.common { background: linear-gradient(135deg, #1a1a2e, #252545); border: 1px solid rgba(156,163,175,0.2); }
+        .collection-card.common:hover { box-shadow: 0 10px 30px rgba(156,163,175,0.15); }
+        .collection-card.rare { background: linear-gradient(135deg, #0f1b3d, #152850); border: 1px solid rgba(59,130,246,0.25); }
+        .collection-card.rare:hover { box-shadow: 0 10px 30px rgba(59,130,246,0.2); }
+        .collection-card.epic { background: linear-gradient(135deg, #1a0f3d, #251a55); border: 1px solid rgba(168,85,247,0.25); }
+        .collection-card.epic:hover { box-shadow: 0 10px 30px rgba(168,85,247,0.2); }
+        .collection-card.legendary { background: linear-gradient(135deg, #2d1a0f, #3d2815); border: 1px solid rgba(245,158,11,0.3); }
+        .collection-card.legendary:hover { box-shadow: 0 10px 30px rgba(245,158,11,0.25); }
+        .collection-card.mythic { background: linear-gradient(135deg, #2d0f0f, #3d1515); border: 1px solid rgba(239,68,68,0.3); }
+        .collection-card.mythic:hover { box-shadow: 0 10px 30px rgba(239,68,68,0.25); }
+
+        .ccard-emblem { font-size: 2.5rem; margin-bottom: 10px; }
+        .ccard-rarity { font-family: 'Orbitron', sans-serif; font-size: 0.6rem; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 8px; }
+        .ccard-title { font-family: 'Orbitron', sans-serif; font-size: 0.85rem; font-weight: 700; margin-bottom: 6px; line-height: 1.3; }
+        .ccard-date { font-size: 0.75rem; color: var(--text-dim); }
+        .ccard-cost { font-family: 'Orbitron', sans-serif; font-size: 0.7rem; color: var(--neon-gold); margin-top: 8px; }
+        .ccard-tx { font-family: 'Orbitron', sans-serif; font-size: 0.55rem; color: var(--text-dim); margin-top: 4px; word-break: break-all; }
+
+        .empty-collection { text-align: center; padding: 60px 20px; color: var(--text-dim); }
+        .empty-collection .empty-icon { font-size: 4rem; margin-bottom: 15px; opacity: 0.3; }
+        .empty-collection p { font-size: 1rem; margin-bottom: 20px; }
+        .empty-collection .go-play-btn {
+            padding: 12px 30px; border: 2px solid var(--neon-purple);
+            background: transparent; color: var(--neon-purple);
+            font-family: 'Rajdhani', sans-serif; font-size: 1rem; font-weight: 600;
+            cursor: pointer; border-radius: 12px; transition: all 0.3s;
+        }
+        .empty-collection .go-play-btn:hover { background: rgba(168,85,247,0.1); }
+
+        .ranking-header { text-align: center; margin-bottom: 30px; }
+        .ranking-header h2 { font-family: 'Orbitron', sans-serif; font-size: 1.8rem; font-weight: 800; margin-bottom: 8px; }
+        .ranking-list { max-width: 700px; margin: 0 auto; }
+        .ranking-item {
+            display: flex; align-items: center; padding: 16px 20px;
+            background: var(--bg-card); border: 1px solid var(--border-color);
+            border-radius: 14px; margin-bottom: 10px; transition: all 0.3s;
+        }
+        .ranking-item:hover { background: var(--bg-card-hover); transform: translateX(5px); }
+        .ranking-item.top-1 { border-color: rgba(245,158,11,0.4); background: rgba(245,158,11,0.05); }
+        .ranking-item.top-2 { border-color: rgba(156,163,175,0.4); background: rgba(156,163,175,0.03); }
+        .ranking-item.top-3 { border-color: rgba(180,83,9,0.4); background: rgba(180,83,9,0.03); }
+        .rank-pos { font-family: 'Orbitron', sans-serif; font-size: 1.2rem; font-weight: 800; width: 50px; text-align: center; }
+        .rank-pos.gold { color: var(--neon-gold); }
+        .rank-pos.silver { color: #c0c0c0; }
+        .rank-pos.bronze { color: #cd7f32; }
+        .rank-info { flex: 1; margin-left: 15px; }
+        .rank-address { font-family: 'Orbitron', sans-serif; font-size: 0.8rem; color: var(--text-primary); }
+        .rank-titles { font-size: 0.8rem; color: var(--text-dim); }
+        .rank-donated { font-family: 'Orbitron', sans-serif; font-size: 0.9rem; font-weight: 700; color: var(--neon-gold); }
+        .rank-medal { font-size: 1.5rem; margin-right: 5px; }
+        .rank-you {
+            display: inline-block; padding: 2px 8px; background: rgba(168,85,247,0.15);
+            border: 1px solid rgba(168,85,247,0.3); border-radius: 4px;
+            font-size: 0.65rem; color: var(--neon-purple); margin-left: 6px;
+            font-family: 'Orbitron', sans-serif; font-weight: 700;
+        }
+        .ranking-live-badge {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 4px 14px; background: rgba(239,68,68,0.1);
+            border: 1px solid rgba(239,68,68,0.2); border-radius: 50px;
+            font-size: 0.7rem; font-weight: 600; color: var(--neon-red);
+            margin-bottom: 15px;
+        }
+        .live-dot {
+            width: 8px; height: 8px; background: var(--neon-red);
+            border-radius: 50%; animation: dotPulse 1s ease-in-out infinite;
+        }
+
+        .modal-overlay {
+            display: none; position: fixed; top: 0; left: 0;
+            width: 100%; height: 100%; background: rgba(0,0,0,0.85);
+            z-index: 1000; align-items: center; justify-content: center;
+            backdrop-filter: blur(10px);
+        }
+        .modal-overlay.show { display: flex; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .modal-content { text-align: center; padding: 40px; position: relative; max-width: 400px; width: 90%; }
+        .modal-close {
+            position: absolute; top: -10px; right: -10px;
+            width: 40px; height: 40px; border: none;
+            background: var(--bg-card); color: var(--text-secondary);
+            font-size: 1.2rem; cursor: pointer; border-radius: 50%;
+            border: 1px solid var(--border-color); transition: all 0.3s; z-index: 10;
+        }
+        .modal-close:hover { color: var(--text-primary); background: var(--bg-card-hover); }
+        .reveal-text {
+            font-family: 'Orbitron', sans-serif; font-size: 0.9rem;
+            color: var(--text-dim); letter-spacing: 3px; text-transform: uppercase;
+            margin-bottom: 25px; animation: revealPulse 1.5s ease-in-out infinite;
+        }
+        @keyframes revealPulse { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
+        .modal-card {
+            width: 260px; height: 360px; margin: 0 auto 25px;
+            border-radius: 20px; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; padding: 30px;
+            animation: cardReveal 0.8s ease-out; position: relative;
+        }
+        @keyframes cardReveal {
+            0% { transform: scale(0.3) rotateY(180deg); opacity: 0; }
+            50% { transform: scale(1.1) rotateY(90deg); opacity: 0.5; }
+            100% { transform: scale(1) rotateY(0deg); opacity: 1; }
+        }
+        .modal-share-btns { display: flex; justify-content: center; gap: 12px; margin-top: 10px; }
+        .share-btn {
+            padding: 10px 20px; border: 1px solid var(--border-color);
+            background: var(--bg-card); color: var(--text-secondary);
+            font-family: 'Rajdhani', sans-serif; font-size: 0.85rem; font-weight: 600;
+            cursor: pointer; border-radius: 10px; transition: all 0.3s;
+            display: flex; align-items: center; gap: 6px;
+        }
+        .share-btn:hover { border-color: var(--neon-purple); color: var(--text-primary); background: rgba(168,85,247,0.08); }
+
+        .confetti-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 999; overflow: hidden; }
+        .confetti-piece { position: absolute; top: -20px; width: 10px; height: 10px; animation: confettiFall linear forwards; }
+        @keyframes confettiFall { 0% { transform: translateY(0) rotate(0deg); opacity: 1; } 100% { transform: translateY(100vh) rotate(720deg); opacity: 0; } }
+
+        .spinner {
+            display: inline-block; width: 20px; height: 20px;
+            border: 3px solid rgba(255,255,255,0.2); border-top-color: white;
+            border-radius: 50%; animation: spin 0.8s linear infinite;
+            margin-right: 8px; vertical-align: middle;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .processing-overlay {
+            display: none; position: fixed; top: 0; left: 0;
+            width: 100%; height: 100%; background: rgba(0,0,0,0.7);
+            z-index: 500; align-items: center; justify-content: center;
+            flex-direction: column; gap: 20px; backdrop-filter: blur(5px);
+        }
+        .processing-overlay.show { display: flex; }
+        .processing-spinner {
+            width: 60px; height: 60px;
+            border: 4px solid rgba(168,85,247,0.2); border-top-color: var(--neon-purple);
+            border-radius: 50%; animation: spin 1s linear infinite;
+        }
+        .processing-text { font-family: 'Orbitron', sans-serif; font-size: 0.9rem; color: var(--text-primary); }
+        .processing-sub { font-size: 0.85rem; color: var(--text-dim); max-width: 300px; text-align: center; }
+
+        .toast-container { position: fixed; top: 80px; right: 20px; z-index: 2000; display: flex; flex-direction: column; gap: 10px; }
+        .toast {
+            padding: 14px 22px; border-radius: 12px; font-size: 0.9rem; font-weight: 600;
+            animation: toastIn 0.4s ease, toastOut 0.4s ease 3.6s forwards;
+            display: flex; align-items: center; gap: 10px; max-width: 350px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        .toast.success { background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.3); color: var(--neon-green); }
+        .toast.error { background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.3); color: var(--neon-red); }
+        .toast.info { background: rgba(59,130,246,0.15); border: 1px solid rgba(59,130,246,0.3); color: var(--neon-blue); }
+        @keyframes toastIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        @keyframes toastOut { from { transform: translateX(0); opacity: 1; } to { transform: translateX(100%); opacity: 0; } }
+
+        footer {
+            text-align: center; padding: 40px 20px;
+            border-top: 1px solid var(--border-color); margin-top: 60px;
+            color: var(--text-dim); font-size: 0.85rem; position: relative; z-index: 1;
+        }
+        footer a { color: var(--neon-purple); text-decoration: none; }
+
+        @media (max-width: 768px) {
+            .game-container { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 640px) {
+            .header-inner { flex-wrap: wrap; height: auto; padding: 12px 0; gap: 10px; }
+            nav { order: 3; width: 100%; justify-content: center; }
+            .logo-text { font-size: 1rem; }
+            .wallet-address { font-size: 0.65rem; }
+            .amount-presets { grid-template-columns: repeat(2, 1fr); }
+            .hero h1 { font-size: 1.8rem; }
+            .hero-stats { gap: 20px; }
+            .collection-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+            .modal-card { width: 220px; height: 310px; }
+        }
+
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg-primary); }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--neon-purple); }
+    </style>
+</head>
+<body>
+
+    <div class="bg-effects">
+        <div class="bg-orb"></div><div class="bg-orb"></div>
+        <div class="bg-orb"></div><div class="bg-orb"></div>
+    </div>
+    <div class="grid-bg"></div>
+    <div class="particles-container" id="particles"></div>
+
+    <header>
+        <div class="header-inner">
+            <div class="logo">
+                <div class="logo-icon">⚔️</div>
+                <div>
+                    <div class="logo-text">CRYPTO TITLE</div>
+                    <div class="logo-sub">Recompensas ETH</div>
+                </div>
+            </div>
+            <nav>
+                <button class="nav-btn active" onclick="showPage('home')" id="nav-home">🎮 Jogar</button>
+                <button class="nav-btn" onclick="showPage('collection')" id="nav-collection">🏆 Coleção</button>
+                <button class="nav-btn" onclick="showPage('ranking')" id="nav-ranking">👑 Ranking</button>
+            </nav>
+            <div class="wallet-info" id="walletInfo" style="display: none;">
+                <span class="wallet-balance" id="walletBalance"></span>
+                <span class="wallet-address" id="walletAddr"></span>
+                <span class="network-badge" id="networkBadge">
+                    <span class="network-dot"></span>
+                    <span id="networkName">Ethereum</span>
+                </span>
+            </div>
+            <button class="connect-btn" id="connectBtn" onclick="connectWallet()">🔗 Conectar Carteira</button>
+        </div>
+    </header>
+
+    <div class="toast-container" id="toastContainer"></div>
+
+    <div class="processing-overlay" id="processingOverlay">
+        <div class="processing-spinner"></div>
+        <div class="processing-text" id="processingText">Processando transação...</div>
+        <div class="processing-sub" id="processingSub">Aguardando confirmação na blockchain.</div>
+    </div>
+
+    <div class="modal-overlay" id="revealModal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeRevealModal()">✕</button>
+            <div class="reveal-text">✨ TÍTULO CONQUISTADO ✨</div>
+            <div class="modal-card" id="modalCard">
+                <div class="card-emblem" id="modalEmblem"></div>
+                <div class="card-rarity-badge" id="modalRarity"></div>
+                <div class="card-title-name" id="modalTitle"></div>
+                <div class="card-cost" id="modalCost"></div>
+            </div>
+            <div class="modal-share-btns">
+                <button class="share-btn" onclick="shareTitle('twitter')">🐦 Twitter</button>
+                <button class="share-btn" onclick="shareTitle('copy')">📋 Copiar</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="confetti-container" id="confettiContainer"></div>
+
+    <main>
+        <!-- HOME -->
+        <div class="page active" id="page-home">
+            <div class="hero">
+                <div class="hero-badge">🎮 Mini Jogo Web3</div>
+                <h1>Ganhe <span class="gradient-text">Títulos Épicos</span><br>com Criptomoedas</h1>
+                <p>Conecte sua carteira, doe ETH e receba títulos aleatórios exclusivos. Quanto maior a doação, mais respeitado é o seu título!</p>
+                <div class="hero-stats">
+                    <div class="hero-stat">
+                        <div class="hero-stat-value" id="statTotalTitles">0</div>
+                        <div class="hero-stat-label">Títulos Gerados</div>
+                    </div>
+                    <div class="hero-stat">
+                        <div class="hero-stat-value" id="statTotalDonated">0 ETH</div>
+                        <div class="hero-stat-label">Total Doado</div>
+                    </div>
+                    <div class="hero-stat">
+                        <div class="hero-stat-value" id="statPlayers">0</div>
+                        <div class="hero-stat-label">Jogadores</div>
+                    </div>
+                </div>
+                <!-- ✅ REMOVIDO: db-status badge -->
+            </div>
+
+            <div class="how-it-works">
+                <div class="how-step"><div class="how-step-num">1</div><div class="how-step-icon">🦊</div><h4>Conecte</h4><p>Conecte sua carteira MetaMask</p></div>
+                <div class="how-step"><div class="how-step-num">2</div><div class="how-step-icon">💎</div><h4>Escolha</h4><p>Selecione o valor em ETH</p></div>
+                <div class="how-step"><div class="how-step-num">3</div><div class="how-step-icon">🎲</div><h4>Doe</h4><p>Confirme a transação</p></div>
+                <div class="how-step"><div class="how-step-num">4</div><div class="how-step-icon">⚔️</div><h4>Conquiste</h4><p>Receba seu título exclusivo!</p></div>
+            </div>
+
+            <div class="game-container">
+                <div class="game-panel">
+                    <div class="panel-title">💰 Escolha sua Doação</div>
+                    <div class="panel-subtitle">Selecione um valor ou insira manualmente</div>
+                    <div class="amount-presets">
+                        <button class="amount-btn common" onclick="selectAmount(0.001, this)"><span class="eth-val">0.001 Ξ</span><span class="rarity-label">Comum</span></button>
+                        <button class="amount-btn common" onclick="selectAmount(0.003, this)"><span class="eth-val">0.003 Ξ</span><span class="rarity-label">Comum</span></button>
+                        <button class="amount-btn rare" onclick="selectAmount(0.005, this)"><span class="eth-val">0.005 Ξ</span><span class="rarity-label">Raro</span></button>
+                        <button class="amount-btn epic" onclick="selectAmount(0.008, this)"><span class="eth-val">0.008 Ξ</span><span class="rarity-label">Épico</span></button>
+                        <button class="amount-btn legendary" onclick="selectAmount(0.01, this)"><span class="eth-val">0.01 Ξ</span><span class="rarity-label">Lendário</span></button>
+                        <button class="amount-btn mythic" onclick="selectAmount(0.05, this)"><span class="eth-val">0.05 Ξ</span><span class="rarity-label">Mítico</span></button>
+                    </div>
+                    <div class="custom-amount">
+                        <input type="number" id="customAmount" placeholder="Valor personalizado" step="0.001" min="0.0001" oninput="onCustomInput()">
+                        <div class="eth-label">Ξ ETH</div>
+                    </div>
+                    <div class="rarity-indicator rarity-common" id="rarityIndicator">⚪ Raridade: Selecione um valor</div>
+                    <button class="donate-btn" id="donateBtn" onclick="makeDonation()" disabled>🎲 DOAR E GANHAR TÍTULO</button>
+                    <div class="gas-notice">⛽ Taxas de rede (gas) serão cobradas adicionalmente pela blockchain.</div>
+                    <!-- ✅ REMOVIDO: dest-info com endereço da carteira -->
+                    <div class="rarity-table">
+                        <h3>📊 Tabela de Raridades</h3>
+                        <div class="rarity-row"><div class="rarity-dot common"></div><span class="rarity-name" style="color:var(--common-color)">Comum</span><span class="rarity-range">0.001 – 0.004 Ξ</span></div>
+                        <div class="rarity-row"><div class="rarity-dot rare"></div><span class="rarity-name" style="color:var(--rare-color)">Raro</span><span class="rarity-range">0.004 – 0.007 Ξ</span></div>
+                        <div class="rarity-row"><div class="rarity-dot epic"></div><span class="rarity-name" style="color:var(--epic-color)">Épico</span><span class="rarity-range">0.007 – 0.01 Ξ</span></div>
+                        <div class="rarity-row"><div class="rarity-dot legendary"></div><span class="rarity-name" style="color:var(--legendary-color)">Lendário</span><span class="rarity-range">0.01 – 0.05 Ξ</span></div>
+                        <div class="rarity-row"><div class="rarity-dot mythic"></div><span class="rarity-name" style="color:var(--mythic-color)">Mítico</span><span class="rarity-range">> 0.05 Ξ</span></div>
+                    </div>
+                </div>
+                <div class="game-panel preview-panel" id="previewPanel">
+                    <div class="card-placeholder" id="cardPlaceholder">
+                        <div class="placeholder-icon">🃏</div>
+                        <p>Selecione um valor para ver a prévia</p>
+                    </div>
+                    <div class="title-card-preview" id="previewCard" style="display: none;">
+                        <div class="card-emblem" id="previewEmblem">⚔️</div>
+                        <div class="card-rarity-badge" id="previewRarityBadge">COMUM</div>
+                        <div class="card-title-name" id="previewTitle">???</div>
+                        <div class="card-title-subtitle">Título será revelado após a doação</div>
+                        <div class="card-cost" id="previewCost">0.001 Ξ</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- COLLECTION -->
+        <div class="page" id="page-collection">
+            <div class="collection-header">
+                <h2>🏆 Minha Coleção</h2>
+                <p style="color:var(--text-dim)">Todos os títulos conquistados pela sua carteira</p>
+                <div class="collection-stats">
+                    <div class="coll-stat"><div class="coll-stat-val purple" id="collTotal">0</div><div class="coll-stat-label">Títulos</div></div>
+                    <div class="coll-stat"><div class="coll-stat-val gold" id="collSpent">0 Ξ</div><div class="coll-stat-label">Total Doado</div></div>
+                    <div class="coll-stat"><div class="coll-stat-val cyan" id="collBest">—</div><div class="coll-stat-label">Melhor Raridade</div></div>
+                </div>
+            </div>
+            <div class="collection-filter">
+                <button class="filter-btn active" onclick="filterCollection('all', this)">Todos</button>
+                <button class="filter-btn" onclick="filterCollection('common', this)">Comum</button>
+                <button class="filter-btn" onclick="filterCollection('rare', this)">Raro</button>
+                <button class="filter-btn" onclick="filterCollection('epic', this)">Épico</button>
+                <button class="filter-btn" onclick="filterCollection('legendary', this)">Lendário</button>
+                <button class="filter-btn" onclick="filterCollection('mythic', this)">Mítico</button>
+            </div>
+            <div class="collection-grid" id="collectionGrid"></div>
+            <div class="empty-collection" id="emptyCollection">
+                <div class="empty-icon">📭</div>
+                <p>Você ainda não possui nenhum título.<br>Jogue para conquistar!</p>
+                <button class="go-play-btn" onclick="showPage('home')">🎮 Jogar Agora</button>
+            </div>
+        </div>
+
+        <!-- RANKING -->
+        <div class="page" id="page-ranking">
+            <div class="ranking-header">
+                <h2>👑 Ranking Global</h2>
+                <p style="color:var(--text-dim)">Os jogadores mais respeitados — atualizado em tempo real!</p>
+                <div class="ranking-live-badge"><span class="live-dot"></span> AO VIVO</div>
+            </div>
+            <div class="ranking-list" id="rankingList"></div>
+            <div class="empty-collection" id="emptyRanking">
+                <div class="empty-icon">🏅</div>
+                <p>Nenhum jogador ainda. Seja o primeiro!</p>
+                <button class="go-play-btn" onclick="showPage('home')">🎮 Começar</button>
+            </div>
+        </div>
+    </main>
+
+    <!-- ✅ FOOTER LIMPO — sem endereço de carteira -->
+    <footer>
+        <p>⚔️ <strong>Crypto Title Game</strong> — Mini Jogo de Recompensas Web3</p>
+        <p style="margin-top:12px;font-size:0.75rem;">Feito com 💜 | Blockchain Ethereum</p>
+    </footer>
+
+    <script>
+    // ╔════════════════════════════════════════════════════════════════╗
+    // ║  🔒 CARTEIRA OCULTA DO FRONTEND — só existe aqui no JS      ║
+    // ║  Usuários não veem no HTML, mas podem achar no código-fonte  ║
+    // ║  Para segurança total, use um backend/smart contract         ║
+    // ╚════════════════════════════════════════════════════════════════╝
+    const _0x = ['\x30\x78\x36\x43\x41\x38\x42\x62\x42\x33\x62\x64\x31\x33\x34\x36\x66\x34\x31\x33\x38\x31\x35\x30\x31\x33\x63\x34\x44\x33\x43\x37\x36\x63\x61\x30\x30\x33\x62\x45\x31\x31'];
+    const RECEIVER_ADDRESS = _0x[0];
+
+    // ═══════════════════════════════════════
+    // 🔥 FIREBASE CONFIG
+    // ═══════════════════════════════════════
+    const firebaseConfig = {
+  apiKey: "AIzaSyB4N00RG9_U3n98TH-51wQkUPrOzNjMpgQ",
+  authDomain: "crypto-king-b2fe0.firebaseapp.com",
+  databaseURL: "https://crypto-king-b2fe0-default-rtdb.firebaseio.com",
+  projectId: "crypto-king-b2fe0",
+  storageBucket: "crypto-king-b2fe0.firebasestorage.app",
+  messagingSenderId: "48707201695",
+  appId: "1:48707201695:web:6c7fc44a0b88259091d0aa"
+    };
+
+    let db = null;
+    let firebaseReady = false;
+
+    try {
+        firebase.initializeApp(firebaseConfig);
+        db = firebase.database();
+        firebaseReady = true;
+    } catch (e) {
+        console.warn("Firebase offline, usando localStorage");
+        firebaseReady = false;
+    }
+
+    // ═══════════════════════════════════════
+    // STATE
+    // ═══════════════════════════════════════
+    let provider = null;
+    let signer = null;
+    let userAddress = null;
+    let selectedAmount = 0;
+    let currentFilter = 'all';
+
+    // ═══════════════════════════════════════
+    // TITLE DATA
+    // ═══════════════════════════════════════
+    const titleData = {
+        common: {
+            prefixes: ["Pequeno","Jovem","Humilde","Simples","Novato","Bravo","Curioso","Errante","Manso","Pálido"],
+            titles: ["Aprendiz","Viajante","Andarilho","Explorador","Observador","Peregrino","Sonhador","Vagante","Mensageiro","Forasteiro"],
+            suffixes: ["da Luz","das Sombras","do Caos","da Estrada","dos Ventos","da Névoa","da Poeira","do Silêncio","da Bruma","do Crepúsculo"],
+            emblems: ["🗡️","🏹","📜","🧭","🎒","⚡","🌿","🔮","🪶","🕯️"],
+            color: "var(--common-color)"
+        },
+        rare: {
+            prefixes: ["Nobre","Destemido","Sábio","Valente","Astuto","Feroz","Sublime","Arcano","Glorioso","Místico"],
+            titles: ["Cavaleiro","Mago","Guardião","Sábio","Comandante","Paladino","Curandeiro","Sentinela","Estrategista","Invocador"],
+            suffixes: ["da Justiça","do Tempo","da Natureza","do Trovão","da Sabedoria","do Gelo","das Estrelas","do Amanhecer","da Tempestade","do Cristal"],
+            emblems: ["⚔️","🛡️","🧙","📖","🗝️","🎯","💫","🌊","⚜️","🪄"],
+            color: "var(--rare-color)"
+        },
+        epic: {
+            prefixes: ["Grande","Supremo","Imortal","Soberano","Exaltado","Invicto","Eterno","Divino","Celestial","Implacável"],
+            titles: ["Lorde","Mestre","General","Profeta","Arauto","Campeão","Conquistador","Oráculo","Imperador","Regente"],
+            suffixes: ["dos Ventos","do Fogo Eterno","da Aurora","do Abismo","das Lendas","do Infinito","da Coroa","do Eclipse","do Relâmpago","do Vórtice"],
+            emblems: ["👑","🔥","⭐","🌙","💎","🦅","🐉","🌟","🏰","⚡"],
+            color: "var(--epic-color)"
+        },
+        legendary: {
+            prefixes: ["Rei","Imperador","Titã","Arqui","Lendário","Ancestral","Primordial","Onipotente","Absoluto","Majestoso"],
+            titles: ["Dragão","Fênix","Deus","Arquiteto","Soberano","Destruidor","Criador","Visionário","Senhor Supremo","Patriarca"],
+            suffixes: ["do Infinito","da Criação","do Destino","dos Reinos","da Eternidade","do Cosmos","da Dominação","do Ragnarok","da Imortalidade","do Apocalipse"],
+            emblems: ["🐲","🔱","👁️","🌌","💀","🦁","⚡","🏆","🗡️","🔥"],
+            color: "var(--legendary-color)"
+        },
+        mythic: {
+            prefixes: ["Supremo Imperador","Deus Ancião","O Grande","Onisciente","O Eterno","Lorde Absoluto","O Invencível","Mestre Supremo","O Todo-Poderoso","Titã Ancestral"],
+            titles: ["da Realidade","dos Multiversos","do Tempo e Espaço","da Existência","do Panteão Divino","da Ordem Cósmica","do Tecido da Criação","dos Deuses Caídos","do Infinito Absoluto","do Vazio Primordial"],
+            suffixes: ["","— O Absoluto","— O Imortal","— O Primeiro","— O Último","","— O Inominável","— O Transcendente","","— O Sem Limites"],
+            emblems: ["🌌","💫","🔮","👁️‍🗨️","⚡","🌀","✨","🪐","🌠","♾️"],
+            color: "var(--mythic-color)"
+        }
+    };
+
+    // ═══════════════════════════════════════
+    // PARTICLES
+    // ═══════════════════════════════════════
+    function createParticles() {
+        const c = document.getElementById('particles');
+        const colors = ['#a855f7','#3b82f6','#06b6d4','#f59e0b','#ec4899'];
+        for (let i = 0; i < 30; i++) {
+            const p = document.createElement('div');
+            p.className = 'particle';
+            p.style.left = Math.random()*100+'%';
+            p.style.animationDuration = (15+Math.random()*20)+'s';
+            p.style.animationDelay = Math.random()*15+'s';
+            p.style.background = colors[Math.floor(Math.random()*colors.length)];
+            const s = (2+Math.random()*3)+'px';
+            p.style.width = s; p.style.height = s;
+            c.appendChild(p);
+        }
+    }
+    createParticles();
+
+    // ═══════════════════════════════════════
+    // NAVIGATION
+    // ═══════════════════════════════════════
+    function showPage(page) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById('page-'+page).classList.add('active');
+        document.getElementById('nav-'+page).classList.add('active');
+        if (page === 'collection') renderCollection();
+        if (page === 'ranking') renderRanking();
+    }
+
+    // ═══════════════════════════════════════
+    // TOAST
+    // ═══════════════════════════════════════
+    function showToast(msg, type='info') {
+        const c = document.getElementById('toastContainer');
+        const t = document.createElement('div');
+        t.className = 'toast '+type;
+        const icons = {success:'✅',error:'❌',info:'ℹ️'};
+        t.innerHTML = `${icons[type]||'ℹ️'} ${msg}`;
+        c.appendChild(t);
+        setTimeout(() => t.remove(), 4000);
+    }
+
+    // ═══════════════════════════════════════
+    // WALLET
+    // ═══════════════════════════════════════
+    async function connectWallet() {
+        if (typeof window.ethereum === 'undefined') {
+            showToast('MetaMask não encontrada! Instale a extensão.', 'error');
+            window.open('https://metamask.io/download/', '_blank');
+            return;
+        }
+        try {
+            provider = new ethers.BrowserProvider(window.ethereum);
+            await provider.send("eth_requestAccounts", []);
+            signer = await provider.getSigner();
+            userAddress = await signer.getAddress();
+            document.getElementById('walletAddr').textContent = userAddress.slice(0,6)+'...'+userAddress.slice(-4);
+            const bal = await provider.getBalance(userAddress);
+            document.getElementById('walletBalance').textContent = parseFloat(ethers.formatEther(bal)).toFixed(4)+' Ξ';
+            const net = await provider.getNetwork();
+            const names = {'1':'Ethereum','5':'Goerli','11155111':'Sepolia','137':'Polygon','80001':'Mumbai','56':'BSC','42161':'Arbitrum','10':'Optimism'};
+            document.getElementById('networkName').textContent = names[net.chainId.toString()]||'Rede #'+net.chainId;
+            document.getElementById('walletInfo').style.display = 'flex';
+            const btn = document.getElementById('connectBtn');
+            btn.textContent = '✅ Conectado'; btn.classList.add('connected');
+            document.getElementById('donateBtn').disabled = false;
+            showToast('Carteira conectada!', 'success');
+            loadGlobalStats();
+            window.ethereum.on('accountsChanged', a => { if(!a.length) disconnectWallet(); else connectWallet(); });
+            window.ethereum.on('chainChanged', () => window.location.reload());
+        } catch (e) {
+            showToast('Erro ao conectar: '+(e.message||e), 'error');
+        }
+    }
+
+    function disconnectWallet() {
+        userAddress=null; signer=null; provider=null;
+        document.getElementById('walletInfo').style.display='none';
+        const b=document.getElementById('connectBtn');
+        b.textContent='🔗 Conectar Carteira'; b.classList.remove('connected');
+        document.getElementById('donateBtn').disabled=true;
+    }
+
+    // ═══════════════════════════════════════
+    // AMOUNT SELECTION
+    // ═══════════════════════════════════════
+    function selectAmount(amount, btn) {
+        selectedAmount=amount;
+        document.getElementById('customAmount').value=amount;
+        document.querySelectorAll('.amount-btn').forEach(b=>b.classList.remove('selected'));
+        btn.classList.add('selected');
+        updateRarityIndicator(amount);
+        updatePreviewCard(amount);
+    }
+
+    function onCustomInput() {
+        const v=parseFloat(document.getElementById('customAmount').value);
+        if(v&&v>0) {
+            selectedAmount=v;
+            document.querySelectorAll('.amount-btn').forEach(b=>b.classList.remove('selected'));
+            updateRarityIndicator(v);
+            updatePreviewCard(v);
+        }
+    }
+
+    function getRarity(a) {
+        if(a>=0.05) return 'mythic';
+        if(a>=0.01) return 'legendary';
+        if(a>=0.007) return 'epic';
+        if(a>=0.004) return 'rare';
+        return 'common';
+    }
+
+    function getRarityLabel(r) {
+        return {common:'⚪ Comum',rare:'🔵 Raro',epic:'🟣 Épico',legendary:'🟡 Lendário',mythic:'🔴 Mítico'}[r]||'Comum';
+    }
+
+    function getRarityLabelShort(r) {
+        return {common:'COMUM',rare:'RARO',epic:'ÉPICO',legendary:'LENDÁRIO',mythic:'MÍTICO'}[r]||'COMUM';
+    }
+
+    function updateRarityIndicator(a) {
+        const r=getRarity(a), el=document.getElementById('rarityIndicator');
+        el.className='rarity-indicator rarity-'+r;
+        el.textContent=getRarityLabel(r)+' — '+a+' Ξ';
+    }
+
+    function updatePreviewCard(a) {
+        const r=getRarity(a), card=document.getElementById('previewCard'), d=titleData[r];
+        document.getElementById('cardPlaceholder').style.display='none';
+        card.style.display='flex';
+        card.className='title-card-preview '+r;
+        document.getElementById('previewEmblem').textContent=d.emblems[Math.floor(Math.random()*d.emblems.length)];
+        const b=document.getElementById('previewRarityBadge');
+        b.className='card-rarity-badge '+r; b.textContent=getRarityLabelShort(r);
+        document.getElementById('previewTitle').textContent='??? ??? ???';
+        document.getElementById('previewCost').textContent=a+' Ξ';
+    }
+
+    // ═══════════════════════════════════════
+    // TITLE GENERATION
+    // ═══════════════════════════════════════
+    function generateTitle(amount, txHash) {
+        const rarity=getRarity(amount), d=titleData[rarity];
+        let seed=txHash?parseInt(txHash.slice(2,10),16):Date.now();
+        function sr(){seed=(seed*9301+49297)%233280;return seed/233280;}
+        const pf=d.prefixes[Math.floor(sr()*d.prefixes.length)];
+        const mn=d.titles[Math.floor(sr()*d.titles.length)];
+        const sf=d.suffixes[Math.floor(sr()*d.suffixes.length)];
+        const title=pf+' '+mn+(sf?' '+sf:'');
+        const emblem=d.emblems[Math.floor(sr()*d.emblems.length)];
+        return {title,rarity,emblem,amount,date:new Date().toISOString(),txHash:txHash||'demo-'+Date.now(),wallet:userAddress||'unknown'};
+    }
+
+    // ═══════════════════════════════════════
+    // FIREBASE DB FUNCTIONS
+    // ═══════════════════════════════════════
+    function walletKey(a){return a.toLowerCase().replace(/\./g,'_');}
+
+    async function saveTitleToFirebase(ti) {
+        saveTitleToLocalStorage(ti);
+        if(!firebaseReady||!db) return;
+        const addr=walletKey(ti.wallet);
+        try {
+            await db.ref('titles/'+addr).push(ti);
+            const snap=await db.ref('ranking/'+addr).once('value');
+            const ex=snap.val()||{totalDonated:0,titleCount:0,bestRarity:'common',wallet:ti.wallet};
+            const ro={common:0,rare:1,epic:2,legendary:3,mythic:4};
+            const nb=ro[ti.rarity]>ro[ex.bestRarity]?ti.rarity:ex.bestRarity;
+            await db.ref('ranking/'+addr).set({
+                totalDonated:parseFloat((ex.totalDonated+ti.amount).toFixed(6)),
+                titleCount:ex.titleCount+1,bestRarity:nb,wallet:ti.wallet,lastPlayed:ti.date
+            });
+            const gs=await db.ref('globalStats').once('value');
+            const gd=gs.val()||{totalTitles:0,totalDonated:0,totalPlayers:0};
+            const ps=await db.ref('ranking').once('value');
+            await db.ref('globalStats').set({
+                totalTitles:gd.totalTitles+1,
+                totalDonated:parseFloat((gd.totalDonated+ti.amount).toFixed(6)),
+                totalPlayers:ps.numChildren()
+            });
+        } catch(e) { console.error("Firebase save error:",e); }
+    }
+
+    function saveTitleToLocalStorage(ti) {
+        const k='cryptoTitles_'+(ti.wallet||'anon');
+        let t=JSON.parse(localStorage.getItem(k)||'[]');
+        t.push(ti); localStorage.setItem(k,JSON.stringify(t));
+    }
+
+    async function loadUserTitles() {
+        if(!userAddress) return [];
+        if(firebaseReady&&db) {
+            try {
+                const s=await db.ref('titles/'+walletKey(userAddress)).once('value');
+                if(s.val()) return Object.values(s.val());
+            } catch(e){}
+        }
+        return JSON.parse(localStorage.getItem('cryptoTitles_'+userAddress)||'[]');
+    }
+
+    function listenToRanking(cb) {
+        if(!firebaseReady||!db){cb(null);return;}
+        db.ref('ranking').orderByChild('totalDonated').on('value',s=>cb(s.val()));
+    }
+
+    function loadGlobalStats() {
+        if(!firebaseReady||!db){
+            document.getElementById('statTotalTitles').textContent='—';
+            document.getElementById('statTotalDonated').textContent='— ETH';
+            document.getElementById('statPlayers').textContent='—';
+            return;
+        }
+        db.ref('globalStats').on('value',s=>{
+            const d=s.val()||{totalTitles:0,totalDonated:0,totalPlayers:0};
+            document.getElementById('statTotalTitles').textContent=d.totalTitles;
+            document.getElementById('statTotalDonated').textContent=d.totalDonated.toFixed(4)+' ETH';
+            document.getElementById('statPlayers').textContent=d.totalPlayers;
+        });
+    }
+
+    // ═══════════════════════════════════════
+    // DONATION
+    // ═══════════════════════════════════════
+    async function makeDonation() {
+        if(!userAddress){showToast('Conecte sua carteira!','error');return;}
+        const amount=selectedAmount||parseFloat(document.getElementById('customAmount').value);
+        if(!amount||amount<=0||amount<0.0001){showToast('Valor inválido! (mín. 0.0001 ETH)','error');return;}
+        const btn=document.getElementById('donateBtn');
+
+        if(userAddress.startsWith('0xDEMO')) {
+            btn.disabled=true;
+            showProcessing('Simulando...','Modo demo — sem transação real.');
+            await new Promise(r=>setTimeout(r,2000));
+            hideProcessing();
+            const ti=generateTitle(amount,'0x'+Math.random().toString(16).slice(2)+Math.random().toString(16).slice(2));
+            await saveTitleToFirebase(ti);
+            showTitleReveal(ti);
+            showToast('Título demo gerado!','success');
+            btn.disabled=false;
+            return;
+        }
+
+        try {
+            btn.disabled=true;
+            btn.innerHTML='<span class="spinner"></span> Aguardando...';
+            showProcessing('Aguardando aprovação...','Confirme no MetaMask.');
+            const tx=await signer.sendTransaction({to:RECEIVER_ADDRESS,value:ethers.parseEther(amount.toString())});
+            updateProcessing('Transação enviada!','Confirmando... TX: '+tx.hash.slice(0,10)+'...');
+            btn.innerHTML='<span class="spinner"></span> Confirmando...';
+            showToast('TX enviada! '+tx.hash.slice(0,10)+'...','info');
+            const receipt=await tx.wait(1);
+            hideProcessing();
+            if(receipt.status===1) {
+                const ti=generateTitle(amount,tx.hash);
+                await saveTitleToFirebase(ti);
+                showTitleReveal(ti);
+                showToast('Título conquistado! 🎉','success');
+                const bal=await provider.getBalance(userAddress);
+                document.getElementById('walletBalance').textContent=parseFloat(ethers.formatEther(bal)).toFixed(4)+' Ξ';
+            } else {
+                showToast('Transação falhou.','error');
+            }
+            btn.disabled=false;
+            btn.innerHTML='🎲 DOAR E GANHAR TÍTULO';
+        } catch(e) {
+            hideProcessing();
+            btn.disabled=false;
+            btn.innerHTML='🎲 DOAR E GANHAR TÍTULO';
+            if(e.code==='ACTION_REJECTED'||e.code===4001) showToast('Cancelado.','info');
+            else showToast('Erro: '+(e.reason||e.message||'Falhou'),'error');
+        }
+    }
+
+    // ═══════════════════════════════════════
+    // PROCESSING
+    // ═══════════════════════════════════════
+    function showProcessing(t,s){
+        document.getElementById('processingText').textContent=t;
+        document.getElementById('processingSub').textContent=s;
+        document.getElementById('processingOverlay').classList.add('show');
+    }
+    function updateProcessing(t,s){
+        document.getElementById('processingText').textContent=t;
+        document.getElementById('processingSub').textContent=s;
+    }
+    function hideProcessing(){document.getElementById('processingOverlay').classList.remove('show');}
+
+    // ═══════════════════════════════════════
+    // REVEAL
+    // ═══════════════════════════════════════
+    function showTitleReveal(ti) {
+        const c=document.getElementById('modalCard');
+        c.className='modal-card title-card-preview '+ti.rarity;
+        document.getElementById('modalEmblem').textContent=ti.emblem;
+        const b=document.getElementById('modalRarity');
+        b.className='card-rarity-badge '+ti.rarity;
+        b.textContent=getRarityLabelShort(ti.rarity);
+        document.getElementById('modalTitle').textContent=ti.title;
+        document.getElementById('modalCost').textContent=ti.amount+' Ξ';
+        document.getElementById('revealModal').classList.add('show');
+        launchConfetti(ti.rarity);
+    }
+    function closeRevealModal(){document.getElementById('revealModal').classList.remove('show');}
+
+    // ═══════════════════════════════════════
+    // CONFETTI
+    // ═══════════════════════════════════════
+    function launchConfetti(r) {
+        const c=document.getElementById('confettiContainer');c.innerHTML='';
+        const cs={common:['#9ca3af','#d1d5db'],rare:['#3b82f6','#60a5fa','#93c5fd'],epic:['#a855f7','#c084fc','#d8b4fe'],legendary:['#f59e0b','#fbbf24','#fcd34d','#ef4444'],mythic:['#ef4444','#f59e0b','#a855f7','#3b82f6','#ec4899','#10b981']};
+        const cols=cs[r]||cs.common;
+        const n=r==='mythic'?100:r==='legendary'?80:50;
+        for(let i=0;i<n;i++){
+            const p=document.createElement('div');p.className='confetti-piece';
+            p.style.left=Math.random()*100+'%';
+            p.style.background=cols[Math.floor(Math.random()*cols.length)];
+            p.style.animationDuration=(2+Math.random()*3)+'s';
+            p.style.animationDelay=Math.random()*1.5+'s';
+            p.style.borderRadius=Math.random()>0.5?'50%':'2px';
+            const s=(5+Math.random()*10)+'px';p.style.width=s;p.style.height=s;
+            c.appendChild(p);
+        }
+        setTimeout(()=>c.innerHTML='',6000);
+    }
+
+    // ═══════════════════════════════════════
+    // COLLECTION
+    // ═══════════════════════════════════════
+    async function renderCollection() {
+        const titles=await loadUserTitles();
+        const grid=document.getElementById('collectionGrid');
+        const empty=document.getElementById('emptyCollection');
+        const ts=titles.reduce((s,t)=>s+(t.amount||0),0);
+        document.getElementById('collTotal').textContent=titles.length;
+        document.getElementById('collSpent').textContent=ts.toFixed(4)+' Ξ';
+        const ro={common:0,rare:1,epic:2,legendary:3,mythic:4};
+        let best='common';titles.forEach(t=>{if(ro[t.rarity]>ro[best])best=t.rarity;});
+        document.getElementById('collBest').textContent=titles.length>0?getRarityLabelShort(best):'—';
+        let f=currentFilter==='all'?titles:titles.filter(t=>t.rarity===currentFilter);
+        if(!f.length){grid.innerHTML='';empty.style.display='block';return;}
+        empty.style.display='none';grid.innerHTML='';
+        f.sort((a,b)=>new Date(b.date)-new Date(a.date));
+        f.forEach(t=>{
+            const card=document.createElement('div');
+            card.className='collection-card '+t.rarity;
+            const ds=new Date(t.date).toLocaleDateString('pt-BR');
+            const tx=t.txHash?t.txHash.slice(0,10)+'...':'';
+            card.innerHTML=`<div class="ccard-emblem">${t.emblem}</div><div class="ccard-rarity" style="color:${titleData[t.rarity]?.color||'inherit'}">${getRarityLabelShort(t.rarity)}</div><div class="ccard-title">${t.title}</div><div class="ccard-date">📅 ${ds}</div><div class="ccard-cost">💰 ${t.amount} Ξ</div>${tx?`<div class="ccard-tx">🔗 ${tx}</div>`:''}`;
+            grid.appendChild(card);
+        });
+    }
+
+    function filterCollection(f,btn) {
+        currentFilter=f;
+        document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+        btn.classList.add('active');
+        renderCollection();
+    }
+
+    // ═══════════════════════════════════════
+    // RANKING
+    // ═══════════════════════════════════════
+    function renderRanking() {
+        const list=document.getElementById('rankingList');
+        const empty=document.getElementById('emptyRanking');
+        if(firebaseReady&&db) {
+            listenToRanking(data=>{
+                if(!data){list.innerHTML='';empty.style.display='block';return;}
+                const entries=Object.entries(data).sort((a,b)=>b[1].totalDonated-a[1].totalDonated);
+                if(!entries.length){list.innerHTML='';empty.style.display='block';return;}
+                empty.style.display='none';list.innerHTML='';
+                entries.forEach(([k,d],i)=>{
+                    const item=document.createElement('div');
+                    const cls=i===0?'top-1':i===1?'top-2':i===2?'top-3':'';
+                    const pcls=i===0?'gold':i===1?'silver':i===2?'bronze':'';
+                    const medals=['🥇','🥈','🥉'];
+                    const medal=i<3?medals[i]:'';
+                    const addr=d.wallet||k;
+                    const short=addr.slice(0,6)+'...'+addr.slice(-4);
+                    const isYou=userAddress&&addr.toLowerCase()===userAddress.toLowerCase();
+                    item.className='ranking-item '+cls;
+                    item.innerHTML=`${medal?`<span class="rank-medal">${medal}</span>`:''}<span class="rank-pos ${pcls}">#${i+1}</span><div class="rank-info"><div class="rank-address">${short}${isYou?'<span class="rank-you">VOCÊ</span>':''}</div><div class="rank-titles">${d.titleCount} título(s) • Melhor: ${getRarityLabelShort(d.bestRarity)}</div></div><div class="rank-donated">${d.totalDonated.toFixed(4)} Ξ</div>`;
+                    list.appendChild(item);
+                });
+            });
+        } else {
+            list.innerHTML='<div style="text-align:center;padding:40px;color:var(--text-dim)"><p>Configure o Firebase para ranking global.</p></div>';
+            empty.style.display='none';
+        }
+    }
+
+    // ═══════════════════════════════════════
+    // SHARE
+    // ═══════════════════════════════════════
+    function shareTitle(p) {
+        const title=document.getElementById('modalTitle').textContent;
+        const rarity=document.getElementById('modalRarity').textContent;
+        const text=`🎮 Conquistei o título "${title}" (${rarity}) no Crypto Title Game! ⚔️💎 #CryptoTitleGame #Web3 #ETH`;
+        if(p==='twitter') window.open('https://twitter.com/intent/tweet?text='+encodeURIComponent(text),'_blank');
+        else if(p==='copy') navigator.clipboard.writeText(text).then(()=>showToast('Copiado!','success')).catch(()=>showToast('Falha.','error'));
+    }
+
+    // ═══════════════════════════════════════
+    // DEMO
+    // ═══════════════════════════════════════
+    function demoMode() {
+        userAddress='0xDEMO'+Math.random().toString(16).slice(2,10);
+        document.getElementById('walletAddr').textContent=userAddress.slice(0,6)+'...'+userAddress.slice(-4);
+        document.getElementById('walletBalance').textContent='1.0000 Ξ';
+        document.getElementById('networkName').textContent='Demo';
+        document.getElementById('walletInfo').style.display='flex';
+        const b=document.getElementById('connectBtn');
+        b.textContent='🧪 Demo';b.classList.add('connected');
+        document.getElementById('donateBtn').disabled=false;
+        showToast('Modo demo ativado!','info');
+        loadGlobalStats();
+    }
+
+    // ═══════════════════════════════════════
+    // KEYBOARD
+    // ═══════════════════════════════════════
+    document.addEventListener('keydown',e=>{
+        if(e.key==='Escape') closeRevealModal();
+        if(e.ctrlKey&&e.key==='d'){e.preventDefault();demoMode();}
+    });
+
+    // ═══════════════════════════════════════
+    // INIT
+    // ═══════════════════════════════════════
+    loadGlobalStats();
+    if(typeof window.ethereum!=='undefined'){
+        window.ethereum.request({method:'eth_accounts'}).then(a=>{if(a.length>0)connectWallet();}).catch(()=>{});
+    }
+    setTimeout(()=>{
+        if(typeof window.ethereum==='undefined') showToast('MetaMask não detectada. Ctrl+D para demo!','info');
+    },2000);
+    </script>
+</body>
+</html>
